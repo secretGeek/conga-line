@@ -16,7 +16,7 @@ import { isJammed } from '../sim/conga.js';
 
 /**
  * Fit a floor of floorW × floorH metres into a canvas, centred and letterboxed,
- * with at least `margin` CSS px around it (room for the scale bar).
+ * with `margin` CSS px around it (default none: the floor fills the canvas).
  * @param {number} canvasW CSS px
  * @param {number} canvasH CSS px
  * @param {number} floorW m
@@ -24,7 +24,7 @@ import { isJammed } from '../sim/conga.js';
  * @param {number} [margin] CSS px
  * @returns {View}
  */
-export function computeView(canvasW, canvasH, floorW, floorH, margin = 32) {
+export function computeView(canvasW, canvasH, floorW, floorH, margin = 0) {
   const availW = Math.max(1, canvasW - 2 * margin);
   const availH = Math.max(1, canvasH - 2 * margin);
   const pixelsPerMetre = Math.min(availW / floorW, availH / floorH);
@@ -188,12 +188,12 @@ export class Renderer {
     }
   }
 
-  /** 1 m scale bar and floor dimensions, under the floor's bottom-left corner. @param {Floor} floor */
+  /** 1 m scale bar and floor dimensions, just inside the floor's bottom edge (there's no margin below it). @param {Floor} floor */
   drawScaleBar(floor) {
     const { ctx } = this;
     const { pixelsPerMetre: ppm, offsetX, offsetY } = this.view;
-    const x = offsetX;
-    const y = offsetY + floor.height * ppm + 14;
+    const x = offsetX + 10;
+    const y = offsetY + floor.height * ppm - 10;
     ctx.strokeStyle = COLOURS.text;
     ctx.fillStyle = COLOURS.text;
     ctx.lineWidth = 2;
@@ -207,7 +207,7 @@ export class Renderer {
     ctx.textBaseline = 'middle';
     ctx.fillText('1 m', x + ppm + 6, y - 2);
     ctx.textAlign = 'right';
-    ctx.fillText(`${floor.width} × ${floor.height} m`, offsetX + floor.width * ppm, y - 2);
+    ctx.fillText(`${floor.width} × ${floor.height} m`, offsetX + floor.width * ppm - 10, y - 2);
     ctx.textAlign = 'left';
   }
 }

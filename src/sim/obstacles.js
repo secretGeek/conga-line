@@ -240,14 +240,25 @@ export function obstaclesFromJSON(list) {
  * at least ~0.6 m (more than one body) between them and the wall, so position
  * correction can never wedge someone between a wall and a table.
  */
-export function defaultLayout() {
-  return obstaclesFromJSON([
-    { kind: 'rect', cx: 7, cy: 0.4, hw: 2.5, hh: 0.4, label: 'bar' }, // flush with the top wall
-    { kind: 'rect', cx: 7, cy: 9.6, hw: 1.0, hh: 0.4, label: 'DJ booth' }, // flush with the bottom wall
-    { kind: 'circle', cx: 2.2, cy: 2.4, r: 0.5 },
-    { kind: 'circle', cx: 11.8, cy: 2.4, r: 0.5 },
-    { kind: 'circle', cx: 2.2, cy: 7.6, r: 0.5 },
-    { kind: 'circle', cx: 11.8, cy: 7.6, r: 0.5 },
-    { kind: 'rect', cx: 7, cy: 5.6, hw: 1.0, hh: 0.35, angle: 0.35, label: 'long table' },
-  ]);
+export function defaultLayout(width = 14, height = 10) {
+  // Designed for the 14 × 10 m floor. On other floor sizes (e.g. the 9 × 12 m
+  // portrait floor on phones) table centres scale with the floor; sizes don't.
+  const sx = width / 14;
+  const sy = height / 10;
+  return obstaclesFromJSON(
+    [
+      { kind: 'rect', cx: 7, cy: 0.4, hw: 2.5, hh: 0.4, label: 'bar' }, // flush with the top wall
+      { kind: 'rect', cx: 7, cy: 9.6, hw: 1.0, hh: 0.4, label: 'DJ booth' }, // flush with the bottom wall
+      { kind: 'circle', cx: 2.2, cy: 2.4, r: 0.5 },
+      { kind: 'circle', cx: 11.8, cy: 2.4, r: 0.5 },
+      { kind: 'circle', cx: 2.2, cy: 7.6, r: 0.5 },
+      { kind: 'circle', cx: 11.8, cy: 7.6, r: 0.5 },
+      { kind: 'rect', cx: 7, cy: 5.6, hw: 1.0, hh: 0.35, angle: 0.35, label: 'long table' },
+    ].map((o) => ({
+      ...o,
+      cx: o.cx * sx,
+      // Keep the bar and DJ booth flush with their walls.
+      cy: o.label === 'bar' ? o.cy : o.label === 'DJ booth' ? height - (10 - o.cy) : o.cy * sy,
+    })),
+  );
 }

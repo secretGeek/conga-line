@@ -277,7 +277,7 @@ export function buildScenario(name, { seed = 1, dancerCount, params = {}, obstac
     dancerCount: dancerCount ?? scenario.defaultDancerCount,
     params: { ...scenario.params, ...params },
   });
-  floor.obstacles = obstacles ? obstaclesFromJSON(obstacles) : scenario.layout === 'default' ? defaultLayout() : [];
+  floor.obstacles = obstacles ? obstaclesFromJSON(obstacles) : scenario.layout === 'default' ? defaultLayout(floor.width, floor.height) : [];
   floor.initialObstacles = floor.obstacles.map((o) => o.toJSON());
   scenario.setup?.(floor);
   return floor;

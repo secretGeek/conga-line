@@ -28,6 +28,14 @@ for (const [k, v] of query) {
   }
 }
 
+// Phones get a portrait floor (9 × 12 m) so it fills a tall, narrow screen.
+// Same breakpoint as the CSS that moves the settings below the floor. Only at
+// first load; explicit p.floorWidth / p.floorHeight in the URL win.
+if (typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches) {
+  urlParams.floorWidth ??= 9;
+  urlParams.floorHeight ??= 12;
+}
+
 /** @type {import('./ui/controls.js').App & { overrides: Record<string, any>, layout: any[] | null }} */
 const app = {
   running: false,
@@ -63,6 +71,7 @@ const app = {
 
   reset() {
     app.floor = buildFloor();
+    setFloorAspect(app.floor);
     app.pending = {};
     app.running = false; // after Reset: paused at step 0
     accumulator = 0;
@@ -119,6 +128,7 @@ const app = {
       pickJson((data) => {
         const { floor, dropped } = floorFromRecipe(data);
         app.floor = floor;
+        setFloorAspect(floor);
         app.seed = floor.seed;
         app.scenario = floor.scenario;
         app.dancerCount = floor.dancerCount;
@@ -210,6 +220,7 @@ if (query.has('debug')) {
 }
 
 app.floor = buildFloor();
+setFloorAspect(app.floor);
 const editor = new TableEditor(canvas, app, () => controls.refresh());
 app.editor = editor;
 // Click an idle dancer to make them lead. Paused edits are applied first so the
@@ -285,4 +296,21 @@ const welcome = document.getElementById('welcome');
 }
 function hideWelcome() {
   welcome.hidden = true;
+}
+
+// ── Hamburger: shows/hides the settings panel (hidden by default) ───────────
+{
+  const toggle = document.getElementById('menuToggle');
+  const settings = document.getElementById('settings');
+  toggle?.addEventListener('click', () => {
+    const show = settings.hidden;
+    settings.hidden = !show;
+    toggle.setAttribute('aria-expanded', String(show));
+    toggle.setAttribute('aria-label', show ? 'Hide settings' : 'Show settings');
+  });
+}
+
+/** Narrow screens size the floor's box to the floor's shape (CSS reads this), so it fills the full width. */
+function setFloorAspect(floor) {
+  document.body.style?.setProperty?.('--floor-aspect', `${floor.width} / ${floor.height}`);
 }
