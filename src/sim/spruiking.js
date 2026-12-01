@@ -106,6 +106,49 @@ export function isRecruitable(d) {
   return (d.state === 'idle' || d.state === 'dropout') && !d.clearingFrom;
 }
 
+/**
+ * Someone who turns down a pitch takes a small step out of the line's way:
+ * their `home` shifts by resistStepAside, and the jiggle spring walks them
+ * there smoothly. Direction is away from the spruiker, but with any forward
+ * component (along the spruiker's heading) removed, so a person in the
+ * leader's path steps sideways rather than being herded ahead of the line.
+ * Only people within resistStepRange step aside: they're the ones in the
+ * way. Moving everyone in reach measurably halved recruitment, because each
+ * "no" carried them out of spruik reach for good.
+ * The step is skipped if it would put home in a table or a wall margin.
+ * No RNG, so it doesn't disturb any stream.
+ * @param {Dancer} target @param {Dancer} spruiker @param {Floor} floor
+ */
+export function stepAside(target, spruiker, floor) {
+  const step = floor.params.resistStepAside;
+  if (!(step > 0)) return;
+  const hx = Math.cos(spruiker.heading);
+  const hy = Math.sin(spruiker.heading);
+  let vx = target.pos.x - spruiker.pos.x;
+  let vy = target.pos.y - spruiker.pos.y;
+  if (vx * vx + vy * vy > floor.params.resistStepRange ** 2) return;
+  const along = vx * hx + vy * hy;
+  if (along > 0) {
+    vx -= along * hx;
+    vy -= along * hy;
+  }
+  let len = Math.hypot(vx, vy);
+  if (len < 1e-3) {
+    // Dead ahead: step to the spruiker's left.
+    vx = -hy;
+    vy = hx;
+    len = 1;
+  }
+  const nx = target.home.x + (vx / len) * step;
+  const ny = target.home.y + (vy / len) * step;
+  const r = floor.params.dancerRadius + 0.05;
+  if (nx < r || nx > floor.width - r || ny < r || ny > floor.height - r) return;
+  const q = { x: nx, y: ny };
+  for (const o of floor.obstacles) if (o.signedDistance(q) < r) return;
+  target.home.x = nx;
+  target.home.y = ny;
+}
+
 const near = /** @type {Dancer[]} */ ([]);
 
 /**
@@ -133,6 +176,7 @@ export function runRecruitment(floor, dt, onRecruit) {
         onRecruit(t, s);
       } else {
         floor.counters.failedSpruiks++;
+        stepAside(t, s, floor);
         floor.addEvent('spruikFail', t.pos, s.pos);
       }
     }

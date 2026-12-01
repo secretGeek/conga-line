@@ -19,6 +19,7 @@ export const STREAM_NAMES = Object.freeze([
   'leave',
   'steerNoise',
   'merge', // added in milestone 10 (stream seeds don't depend on list order)
+  'drift', // slow random walk of jiggle homes
 ]);
 
 /**

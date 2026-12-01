@@ -147,7 +147,8 @@ export function absorbInto(floor, longer, shorter) {
   const i = floor.congas.indexOf(shorter);
   if (i >= 0) floor.congas.splice(i, 1);
   for (const o of floor.congas) {
-    if (o.mergeTarget === shorter) o.mergeTarget = null;
+    // Someone chasing the shorter line's tail is still chasing the same person, now the combined line's tail.
+    if (o.mergeTarget === shorter) o.mergeTarget = o === longer ? null : longer;
     o.sighted.delete(shorter.id);
   }
   floor.counters.merges++;

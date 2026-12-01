@@ -121,6 +121,9 @@ Two distances are derived per dancer, so they aren't parameters:
 | `mergeChance` | 0.85 | Chance, once per sighting, that a shorter line's leader goes for a longer line's tail. |
 | `mergeSpeedBoost` | 1.3 | A merging leader moves at `leaderSpeed ×` this, capped at `maxSpeedConga`. |
 | `mergeArriveDistance` | 0.25 m | The lines join when the merging leader is this close to the slot behind the target tail. |
+| `mergeSightAngle` | 1.75 rad (about 100°) | A leader only spots tails within this angle either side of the way they are facing, not behind their back. |
+| `mergeLostSightTime` | 2 s | Once a leader has decided to merge, the target tail can be out of sight this long (behind a table, or briefly out of range) before they give up. |
+| `mergeTurnSpeedMin` | 0.3 | A merging leader facing away from the slot slows to this fraction of merge speed while turning round, instead of walking further away. |
 
 ### Idle jiggle
 
@@ -133,6 +136,8 @@ Idle and recruited dancers dance on the spot around a home anchor. The random fo
 | `jiggleRateBase` | 2.0 Hz | Jiggle frequency at ε = 0. |
 | `jiggleRateEnergy` | 2.0 Hz | Extra frequency at ε = 1. |
 | `homeStiffness` | 4.0 /s² | Spring pulling an idle dancer back to home. |
+| `homeDriftSpeed` | 0.03 m/s | Typical speed the jiggle home wanders at, so idle dancers drift around the floor over minutes. 0 keeps the home fixed. |
+| `homeDriftTime` | 8 s | How long the drift keeps roughly one direction before changing. |
 | `homeRelax` | 0.2 /s | How fast home drifts toward where a jostled dancer actually is, so the crowd makes room instead of pushing back. |
 | `jiggleDamping` | 2.0 /s | Velocity damping for idle dancers. With `homeStiffness` 4 this is about critically damped. |
 | `jiggleForceGain` | 1.0 | Strength of the random jiggle force, as a multiple of home stiffness × jiggle radius. Tuned so the average distance from home is about the jiggle radius. |
@@ -238,6 +243,8 @@ Recruitment happens through "pitches". Each spruiker pitches to each idle dancer
 | `memberSpruikFactor` | 0.1 | How persuasive ordinary members' spruik bouts are, compared with the leader and tail. |
 | `pitchRate` | 1.0 /s | How often a spruiker pitches to each person in reach. |
 | `dropoutResistFactor` | 0.05 | Recruitment chance multiplier for drop-outs who are still resisting. |
+| `resistStepAside` | 0.12 m | Each pitch someone turns down moves their home anchor this far out of the line's way; they walk there via the jiggle spring. Someone in front of the spruiker steps sideways, not forwards. 0 turns it off. |
+| `resistStepRange` | 0.9 m | Only people this close to the spruiker step aside. Further away, they stay put and stay in spruik reach. |
 | `spruikBoutMin` | 1 s | Shortest spruik bout by an ordinary member. |
 | `spruikBoutMax` | 4 s | Longest spruik bout. |
 | `spruikRestMin` | 3 s | Shortest rest between bouts. |

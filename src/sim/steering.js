@@ -40,8 +40,40 @@ export function jiggle(d, floor, out) {
   d.jig.y = d.jig.y * a + sigma * b * rng.gaussian();
   d.jigHeading = d.jigHeading * a + p.headingJiggle * b * rng.gaussian();
 
+  driftHome(d, floor);
+
   out.x += p.homeStiffness * (d.home.x - d.pos.x) - p.jiggleDamping * d.vel.x + d.jig.x;
   out.y += p.homeStiffness * (d.home.y - d.pos.y) - p.jiggleDamping * d.vel.y + d.jig.y;
+}
+
+/**
+ * The jiggle home wanders: its velocity is a slow OU process (speed sd
+ * homeDriftSpeed, correlation time homeDriftTime), so dancers jiggle fast
+ * around a spot that itself random-walks across the floor over minutes.
+ * If a step would put home in a table or a wall margin, the drift bounces
+ * back instead. Uses its own `drift` stream so the jiggle draws don't shift.
+ * @param {Dancer} d @param {Floor} floor
+ */
+function driftHome(d, floor) {
+  const p = floor.params;
+  if (!(p.homeDriftSpeed > 0)) return;
+  const rng = floor.rng.drift;
+  const a = Math.exp(-DT / p.homeDriftTime);
+  const b = p.homeDriftSpeed * Math.sqrt(1 - a * a);
+  d.drift.x = d.drift.x * a + b * rng.gaussian();
+  d.drift.y = d.drift.y * a + b * rng.gaussian();
+  const nx = d.home.x + d.drift.x * DT;
+  const ny = d.home.y + d.drift.y * DT;
+  const r = p.dancerRadius + 0.1;
+  let ok = nx > r && nx < floor.width - r && ny > r && ny < floor.height - r;
+  if (ok) for (const o of floor.obstacles) if (o.signedDistance({ x: nx, y: ny }) < r) { ok = false; break; }
+  if (ok) {
+    d.home.x = nx;
+    d.home.y = ny;
+  } else {
+    d.drift.x = -d.drift.x;
+    d.drift.y = -d.drift.y;
+  }
 }
 
 /**

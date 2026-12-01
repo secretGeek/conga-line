@@ -48,6 +48,7 @@ const app = {
 
   togglePlay() {
     if (!app.running) applyPending();
+    hideWelcome(); // the welcome overlay only shows until the first Play
     app.running = !app.running;
     accumulator = 0;
     controls.refresh();
@@ -251,3 +252,37 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+// ── Welcome overlay (first load only) ───────────────────────────────────────
+const welcome = document.getElementById('welcome');
+{
+  // Split the title into per-letter spans so each one dances on its own beat.
+  const title = document.getElementById('welcomeTitle');
+  const text = title.textContent;
+  const lines = (title.getAttribute('data-lines') ?? text).split('|');
+  title.textContent = '';
+  title.setAttribute('aria-label', text);
+  const colours = ['#ffd23f', '#ff5fa2', '#5ff2ff', '#9dff6b', '#ff9f43', '#c58bff'];
+  let i = 0;
+  lines.forEach((lineText, n) => {
+    // One block per line; the last line ("conga?") is the big one.
+    const line = document.createElement('span');
+    line.className = n === lines.length - 1 ? 'line big' : 'line';
+    for (const ch of lineText) {
+      const s = document.createElement('span');
+      s.textContent = ch === ' ' ? ' ' : ch;
+      s.setAttribute('aria-hidden', 'true');
+      s.style.color = colours[i % colours.length];
+      s.style.animationDelay = `${-(i * 0.11) % 0.9}s`;
+      line.append(s);
+      i++;
+    }
+    title.append(line);
+  });
+  document.getElementById('welcomePlay').addEventListener('click', () => {
+    if (!app.running) app.togglePlay();
+  });
+}
+function hideWelcome() {
+  welcome.hidden = true;
+}

@@ -23,7 +23,7 @@ export const DEBUG_OPTIONS = /** @type {const} */ ([
 
 /** @returns {Record<string, boolean>} */
 export function defaultDebugFlags() {
-  return Object.fromEntries(DEBUG_OPTIONS.map(([k]) => [k, ['jams', 'tails', 'merges', 'events'].includes(k)]));
+  return Object.fromEntries(DEBUG_OPTIONS.map(([k]) => [k, false])); // all off by default; toggle from the Debug panel
 }
 
 /**
@@ -144,8 +144,10 @@ export function drawDebug(ctx, floor, flags, ppm) {
       const a = 1 - age / 0.8;
       ctx.beginPath();
       ctx.arc(ev.pos.x, ev.pos.y, 0.25 + age * 0.6, 0, Math.PI * 2);
-      ctx.lineWidth = 2 * px;
-      ctx.strokeStyle = ev.type === 'recruit' ? `rgba(80,255,120,${a})` : ev.type === 'spruikFail' ? `rgba(255,90,90,${a * 0.6})` : `rgba(255,255,255,${a})`;
+      // Recruitment pitches are greens: a landed one is bright and thick, a
+      // failed one (most of them) a thinner, duller sage green.
+      ctx.lineWidth = (ev.type === 'recruit' ? 3 : 2) * px;
+      ctx.strokeStyle = ev.type === 'recruit' ? `rgba(80,255,120,${a})` : ev.type === 'spruikFail' ? `rgba(120,170,110,${a * 0.6})` : `rgba(255,255,255,${a})`;
       ctx.stroke();
       if (ev.from) {
         ctx.beginPath();

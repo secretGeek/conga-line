@@ -59,6 +59,8 @@ export const DEFAULT_PARAMS = Object.freeze({
   jiggleRateEnergy: 2.0, // Hz extra at ε = 1
   homeStiffness: 4.0, // spring toward home (1/s²)
   homeRelax: 0.2, // 1/s, home drifts toward a jostled dancer's actual position
+  homeDriftSpeed: 0.03, // m/s typical speed the jiggle home wanders at (0 = fixed home). Much slower than the jiggle itself
+  homeDriftTime: 8, // s the drift keeps roughly one direction before changing (OU correlation time)
   jiggleDamping: 2.0, // 1/s, velocity damping for idle dancers (≈ critically damped with homeStiffness 4)
   // OU force amplitude, as a multiple of homeStiffness × jiggle radius. Calibrated with the
   // headless runner so mean excursion from home ≈ the jiggle radius (see milestone 2 notes).
@@ -135,6 +137,8 @@ export const DEFAULT_PARAMS = Object.freeze({
   memberSpruikFactor: 0.1, // ordinary members' bout spruiks are this persuasive relative to leader/tail
   pitchRate: 1.0, // 1/s, how often a spruiker "pitches" at each person in reach (see spruiking.js)
   dropoutResistFactor: 0.05, // recruitment multiplier while a drop-out resists
+  resistStepAside: 0.12, // m. Each pitch someone turns down shifts their home this far out of the line's way (0 = off)
+  resistStepRange: 0.9, // m. ...but only if they're this close to the spruiker, i.e. actually in the line's way. Further off they stay put (and stay in reach)
   spruikBoutMin: 1, // s
   spruikBoutMax: 4, // s
   spruikRestMin: 3, // s

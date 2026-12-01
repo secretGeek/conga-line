@@ -27,6 +27,7 @@ export const SLIDERS = [
   { group: 'Following', key: 'congaGrip', label: 'conga grip', min: 0, max: 1, step: 0.01 },
   { group: 'Following', key: 'maxForce', label: 'max force (m/s²)', min: 0.5, max: 8, step: 0.1 },
   { group: 'Following', key: 'leaderSpeed', label: 'leader speed (m/s)', min: 0.1, max: 1.5, step: 0.05 },
+  { group: 'Leaving', key: 'fatigueRate', label: 'fatigue rate (/s)', min: 0, max: 0.05, step: 0.001 },
   { group: 'Dancers', key: 'armLengthMean', label: 'arm length mean (m)', min: 0.15, max: 0.4, step: 0.005, note: 'affects new dancers' },
   { group: 'Dancers', key: 'armLengthSd', label: 'arm length sd (m)', min: 0, max: 0.08, step: 0.005, note: 'affects new dancers' },
   { group: 'Dancers', key: 'intoxicationMean', label: 'intoxication mean', min: 0, max: 1, step: 0.01, note: 'affects new dancers' },
@@ -212,8 +213,8 @@ export class Controls {
       root.append(box);
     }
 
-    // ── Debug (always live) ──
-    const dbg = el('fieldset', {}, [el('legend', {}, ['Debug'])]);
+    // ── Visualizers (always live) ──
+    const dbg = el('fieldset', {}, [el('legend', {}, ['Visualizers'])]);
     const dbgGrid = el('div', { class: 'toggles' });
     for (const [key, label] of DEBUG_OPTIONS) {
       const input = /** @type {HTMLInputElement} */ (

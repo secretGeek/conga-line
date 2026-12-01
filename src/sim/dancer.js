@@ -86,6 +86,8 @@ export class Dancer {
     /** Ornstein–Uhlenbeck jiggle force (idle) — has memory, unlike white noise. */
     this.jig = { x: 0, y: 0 };
     this.jigHeading = 0;
+    /** Slow OU velocity of `home` (m/s): the spot they dance on wanders over time. */
+    this.drift = { x: 0, y: 0 };
     /** Magnitude of separation force this step (drives home relaxation). */
     this.jostle = 0;
     /** Optional per-dancer speed cap (scenarios use it for a slow member), and when it expires. */

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { Floor } from '../src/sim/floor.js';
 import { buildScenario } from '../src/scenarios.js';
 import { checkInvariants, measure } from '../src/metrics.js';
-import { absorbInto } from '../src/sim/splitMerge.js';
+import { absorbInto, updateMerges } from '../src/sim/splitMerge.js';
+import { mergeSlot } from '../src/sim/steering.js';
 
 const QUIET = { energyMode: 'manual', formationEnabled: false, recruitmentEnabled: false, leavingEnabled: false, splitsEnabled: false, mergesEnabled: false };
 
@@ -103,4 +104,63 @@ test('equal-length lines don\'t merge; forming lines are ignored', () => {
   f.placeLine(5, 9.0, 5, 0);
   f.run(60);
   assert.equal(f.counters.mergeAttempts, 0);
+});
+
+// Two lines on an empty floor: a short one (4) and a long one (10), both heading east.
+function twoLines(shortX, longX, params = {}) {
+  const f = new Floor({ seed: 3, params: { ...QUIET, mergesEnabled: true, mergeChance: 1, ...params } });
+  const long = f.placeLine(10, longX, 5, 0);
+  const short = f.placeLine(4, shortX, 5.8, 0);
+  return { f, long, short };
+}
+
+test('a leader does not spot a tail behind their back', () => {
+  // Short line's leader at x=12 facing east; the long line's tail is ~2 m behind them (x≈10).
+  const { f, short } = twoLines(12, 14.5 - 0.1);
+  assert.ok(Math.hypot(f.congas[0].tail.pos.x - short.leader.pos.x, f.congas[0].tail.pos.y - short.leader.pos.y) < 4);
+  updateMerges(f, 1 / 60);
+  assert.equal(short.mergeTarget, null);
+  // The same tail in front of them is spotted.
+  const g = twoLines(3, 9.5);
+  updateMerges(g.f, 1 / 60);
+  assert.equal(g.short.mergeTarget, g.long);
+});
+
+test('a merging leader whose slot is behind them turns round instead of striding away', () => {
+  // Both lines walking east; the slot behind the long line's tail is ~2.9 m behind-left of the short line's leader.
+  const run = (mergeTurnSpeedMin) => {
+    const f = new Floor({ seed: 3, params: { ...QUIET, mergesEnabled: true, mergeChance: 1, mergeTurnSpeedMin } });
+    const long = f.placeLine(10, 8.5, 5, 0);
+    const short = f.placeLine(4, 6.5, 6.2, 0);
+    for (const c of [long, short]) for (const d of c.members()) d.vel = { x: 0.7, y: 0 };
+    short.mergeTarget = long; // committed (e.g. spotted just before turning away)
+    const L = short.leader;
+    const dist = () => { const s = mergeSlot(long, L, f.params); return Math.hypot(s.x - L.pos.x, s.y - L.pos.y); };
+    const d0 = dist();
+    let drift = 0;
+    for (let i = 0; i < 60 * 30; i++) {
+      f.update();
+      if (!f.congas.includes(short)) return { merged: true, t: f.time, drift };
+      drift = Math.max(drift, dist() - d0);
+      assert.deepEqual(checkInvariants(f), []);
+    }
+    return { merged: false, t: f.time, drift };
+  };
+  const fixed = run(0.3);
+  assert.ok(fixed.merged, 'should reach the slot and merge');
+  assert.ok(fixed.drift < 0.03, `drifted ${fixed.drift.toFixed(2)} m further from the slot while turning`);
+  // Without the slowdown (old behaviour) the leader strides away first and merges later.
+  const old = run(1);
+  assert.ok(old.drift > 0.1 && old.t > fixed.t + 2, `old: drift ${old.drift.toFixed(2)} m, ${old.t.toFixed(1)} s vs ${fixed.t.toFixed(1)} s`);
+});
+
+test('a chaser keeps going when its target is absorbed into a longer line (same tail)', () => {
+  const f = new Floor({ seed: 4, params: { ...QUIET } });
+  const big = f.placeLine(12, 12, 2, 0);
+  const mid = f.placeLine(6, 12, 5, 0);
+  const small = f.placeLine(3, 12, 8, 0);
+  small.mergeTarget = mid;
+  absorbInto(f, big, mid);
+  assert.equal(small.mergeTarget, big);
+  assert.equal(big.mergeTarget, null);
 });
