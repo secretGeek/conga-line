@@ -1,0 +1,62 @@
+name: Deploy to GitHub Pages
+
+# The app is static ES modules with no dependencies and no build step, so
+# "build" here means: run the tests, then copy just the files the browser
+# needs (index.html and src/) into ./dist.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # No npm install: there are no dependencies (and no lockfile to cache).
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # A failing test stops the deploy.
+      - name: Test
+        run: npm test
+
+      - name: Assemble site
+        run: |
+          mkdir -p dist
+          cp index.html dist/
+          cp -r src dist/
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

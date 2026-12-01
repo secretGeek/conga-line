@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conga Line Simulator</title>
+  <style>
+    :root {
+      --bg: #15151c;
+      --panel: #1d1c25;
+      --text: #d6d3e3;
+      --muted: #8d8a9c;
+      --border: #2e2c3a;
+      --accent: #e0a030;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: flex;
+      background: var(--bg);
+      color: var(--text);
+      font: 13px/1.4 system-ui, sans-serif;
+    }
+    main { flex: 1; min-width: 0; position: relative; }
+    #floor { display: block; width: 100%; height: 100%; }
+    aside {
+      width: 300px;
+      flex-shrink: 0;
+      padding: 12px 14px;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+    }
+    h1 { font-size: 15px; margin: 0 0 10px; }
+    #stats {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 1px 12px;
+      margin: 0 0 10px;
+      font-variant-numeric: tabular-nums;
+    }
+    #stats dt { color: var(--muted); }
+    #stats dd { margin: 0; text-align: right; }
+    .row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+    .row.wrap { flex-wrap: wrap; }
+    button, select, input[type=number] {
+      background: #2a2834; color: var(--text); border: 1px solid #3c394a; border-radius: 4px;
+      padding: 4px 8px; font: inherit;
+    }
+    button:hover:not(:disabled) { background: #343140; }
+    button.primary { background: #4a3a1a; border-color: var(--accent); min-width: 64px; }
+    :disabled { opacity: 0.4; cursor: not-allowed; }
+    .speed { margin-left: auto; color: var(--muted); }
+    .status { color: var(--muted); font-size: 12px; min-height: 1.4em; margin-bottom: 6px; }
+    fieldset { border: 1px solid var(--border); border-radius: 6px; margin: 0 0 10px; padding: 6px 10px 8px; }
+    legend { color: var(--muted); padding: 0 4px; }
+    .note { color: var(--muted); font-size: 11px; font-weight: normal; }
+    aside > .note { margin: -6px 0 10px; }
+    .field { display: grid; grid-template-columns: 80px 1fr; align-items: center; margin: 3px 0; }
+    .field input, .field select { width: 100%; }
+    .group { margin: 8px 0 2px; color: var(--accent); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .slider { display: grid; grid-template-columns: 1fr auto; margin: 2px 0; }
+    .slider input { grid-column: 1 / -1; width: 100%; margin: 0; }
+    .slider output { font-variant-numeric: tabular-nums; }
+    .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; font-size: 12px; }
+    #toast {
+      position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+      background: #2a2834; border: 1px solid var(--accent); border-radius: 6px;
+      padding: 6px 12px; max-width: 80%; font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <main><canvas id="floor"></canvas><div id="toast" hidden></div></main>
+  <aside>
+    <h1>Conga Line Simulator</h1>
+    <p class="note">Click an idle dancer to make them start a conga.</p>
+    <dl id="stats"></dl>
+    <div id="controls"></div>
+  </aside>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
