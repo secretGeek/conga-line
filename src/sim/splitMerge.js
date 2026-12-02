@@ -17,7 +17,7 @@ import { mergeSlot } from './steering.js';
 export function updateSplits(floor, dt) {
   const p = floor.params;
   for (const c of [...floor.congas]) {
-    if (c.status !== 'active') continue;
+    if (c.status !== 'active' || c.ring) continue; // rings hold together until they dissolve
     /** @type {Dancer | null} */
     let splitAt = null;
     for (let d = c.leader.behind; d; d = d.behind) {
@@ -81,6 +81,10 @@ function canSee(floor, from, to, range, fov = Math.PI) {
  * - Only tails within mergeSightAngle of the leader's heading are spotted (nobody sees behind their back).
  * - Gives up if the target is out of sight for longer than mergeLostSightTime, dissolves, or isn't longer any more.
  * - On reaching the slot: the longer line absorbs this one.
+ * Self-merge (selfMergeEnabled): a leader of a line of at least
+ * selfMergeMinLength who spots their own tail goes for it with
+ * selfMergeChance, using the same pursuit; on arrival the line closes into a
+ * ring (see closeRing). Rings neither merge nor get merged into.
  * Long-range checks loop over the few lines directly, not the spatial hash.
  * @param {Floor} floor @param {number} dt
  */
@@ -89,11 +93,31 @@ export function updateMerges(floor, dt) {
   const rng = floor.rng.merge;
   for (const c of [...floor.congas]) {
     if (!floor.congas.includes(c) || c.status !== 'active') continue;
+    if (c.ring) {
+      // People leave rings too (fatigue, song changes, dissolving). A ring this
+      // small isn't a ring any more: it opens back into a line.
+      if (c.length < RING_MIN_LENGTH) openRing(floor, c);
+      continue;
+    }
     const L = c.leader;
+
+    if (c.mergeTarget === c) {
+      // Chasing our own tail.
+      c.mergeLostFor = canSee(floor, L, c.tail.pos, p.mergeSightRange * 1.25) ? 0 : c.mergeLostFor + dt;
+      if (!p.selfMergeEnabled || c.length < p.selfMergeMinLength || c.mergeLostFor > p.mergeLostSightTime) {
+        c.mergeTarget = null;
+        c.mergeLostFor = 0;
+        floor.counters.mergeGiveUps++;
+        continue;
+      }
+      const slot = mergeSlot(c, L, p);
+      if (Math.hypot(slot.x - L.pos.x, slot.y - L.pos.y) <= p.mergeArriveDistance) closeRing(floor, c);
+      continue;
+    }
 
     if (c.mergeTarget) {
       const t = c.mergeTarget;
-      const alive = floor.congas.includes(t) && t.status === 'active';
+      const alive = floor.congas.includes(t) && t.status === 'active' && !t.ring;
       // Once committed, the leader can look round (no field of view), and a
       // tail lost behind a table for a moment is remembered for mergeLostSightTime.
       c.mergeLostFor = canSee(floor, L, t.tail.pos, p.mergeSightRange * 1.25) ? 0 : c.mergeLostFor + dt;
@@ -108,9 +132,25 @@ export function updateMerges(floor, dt) {
       continue;
     }
 
+    // Own tail: considered once per sighting, like another line's.
+    if (p.selfMergeEnabled && c.length >= p.selfMergeMinLength) {
+      const inSight = canSee(floor, L, c.tail.pos, p.mergeSightRange, p.mergeSightAngle);
+      if (!inSight) c.sighted.delete(c.id);
+      else if (!c.sighted.has(c.id)) {
+        c.sighted.add(c.id);
+        if (rng.chance(p.selfMergeChance)) {
+          c.mergeTarget = c;
+          c.mergeLostFor = 0;
+          floor.counters.mergeAttempts++;
+          floor.addEvent('mergeStart', L.pos, c.tail.pos);
+          continue;
+        }
+      }
+    }
+
     // Sighting: each line in view is considered once, until it goes out of view again.
     for (const o of floor.congas) {
-      if (o === c || o.status !== 'active') continue;
+      if (o === c || o.status !== 'active' || o.ring) continue;
       const inSight = o.length > c.length && canSee(floor, L, o.tail.pos, p.mergeSightRange, p.mergeSightAngle);
       if (!inSight) {
         c.sighted.delete(o.id);
@@ -153,4 +193,41 @@ export function absorbInto(floor, longer, shorter) {
   }
   floor.counters.merges++;
   floor.addEvent('merge', formerTail.pos);
+}
+
+/** Below this many people a ring opens back into an ordinary line. */
+export const RING_MIN_LENGTH = 4;
+
+/**
+ * Self-merge complete: the leader takes hold of their own tail. The line
+ * becomes a ring: no leader, no tail (so no tail fatigue or drop-outs), and
+ * the former leader just chases the former tail. Counts as someone joining
+ * the tail, so the drop-out streak resets.
+ * @param {Floor} floor @param {Conga} c
+ */
+export function closeRing(floor, c) {
+  c.ring = true;
+  c.mergeTarget = null;
+  c.mergeLostFor = 0;
+  c.sighted.clear();
+  c.lane.active = false;
+  c.dropoutStreak = 0;
+  floor.syncTail(c);
+  floor.counters.selfMerges++;
+  floor.addEvent('merge', c.tail.pos);
+}
+
+/**
+ * A ring too small to be one lets go: the head leads again, heading the way
+ * they're moving, and the tail is a tail again (fresh patience).
+ * @param {Floor} floor @param {Conga} c
+ */
+export function openRing(floor, c) {
+  c.ring = false;
+  const L = c.leader;
+  c.heading = Math.atan2(L.vel.y, L.vel.x);
+  c.wander = c.heading;
+  c.knownTail = null; // so syncTail treats the tail as new
+  floor.syncTail(c);
+  floor.counters.ringsOpened++;
 }

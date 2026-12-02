@@ -64,7 +64,7 @@ export function updateLeaving(floor, dt) {
   if (p.leavingEnabled) {
     // a) Tail drop-outs. Forming lines have no tail fatigue.
     for (const c of [...floor.congas]) {
-      if (c.status !== 'active') continue;
+      if (c.status !== 'active' || c.ring) continue; // a ring has no tail to tire
       const t = c.tail;
       t.tailTime += dt;
       if (t.tailTime > t.tailPatienceLimit) dropOut(floor, t);

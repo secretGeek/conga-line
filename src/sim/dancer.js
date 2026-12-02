@@ -96,11 +96,18 @@ export class Dancer {
   }
 
   get isLeader() {
-    return this.conga !== null && this.conga.leader === this;
+    return this.conga !== null && this.conga.leader === this && !this.conga.ring;
   }
 
   get isTail() {
-    return this.conga !== null && this.conga.tail === this;
+    return this.conga !== null && this.conga.tail === this && !this.conga.ring;
+  }
+
+  /** Whose hips this member holds: the person ahead, or in a ring, the head holds the tail. */
+  get chaseTarget() {
+    if (this.ahead) return this.ahead;
+    const c = this.conga;
+    return c !== null && c.ring && c.leader === this ? c.tail : null;
   }
 
   /** Rest distance to the person ahead: bodies plus bent-elbow grip of this dancer's arms. @param {Params} p */

@@ -17,6 +17,7 @@ export const DEFAULT_PARAMS = Object.freeze({
   leavingEnabled: true, // fatigue, tail drop-outs, song-change departures, dissolving
   splitsEnabled: true,
   mergesEnabled: true,
+  selfMergeEnabled: false, // a long line's leader may grab their own tail, closing the line into a ring (see splitMerge.js)
   serpentineEnabled: false, // raster-lane packing when a line is long (milestone 11). Off by default: it packs ~30% tighter but long lines cross themselves more often
 
   // ── Floor ────────────────────────────────────────────────────────────────
@@ -50,6 +51,9 @@ export const DEFAULT_PARAMS = Object.freeze({
   mergeArriveDistance: 0.25, // m from the slot behind the target tail at which the lines join
   mergeSightAngle: 1.75, // rad (≈100°) either side of the leader's heading: they only spot tails roughly in front of them, not behind their back
   mergeLostSightTime: 2.0, // s the target's tail can be out of sight (behind a table, or briefly out of range) before the leader gives up
+  selfMergeMinLength: 20, // a line needs at least this many people before its leader will go for their own tail
+  ringShapeStiffness: 1.5, // 1/s². Pull on each ring member toward a circle sized to the line. Without it a ring folds in on itself (cyclic pursuit spirals inward)
+  selfMergeChance: 0.3, // chance per sighting of their own tail that the leader goes for it (rings are a treat, not every long line's fate)
   mergeTurnSpeedMin: 0.3, // a merging leader facing away from the slot slows to this × merge speed while turning round, instead of striding away
 
   // ── Idle jiggle (Ornstein–Uhlenbeck around home) ─────────────────────────

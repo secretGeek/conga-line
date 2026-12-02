@@ -69,7 +69,7 @@
     fieldset { border: 1px solid var(--border); border-radius: 6px; margin: 0 0 10px; padding: 6px 10px 8px; }
     legend { color: var(--muted); padding: 0 4px; }
     .note { color: var(--muted); font-size: 11px; font-weight: normal; }
-    aside > h2 { margin: 0 0 8px; font-size: 13px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; }
+    #statsHeading { margin: 0 0 8px; font-size: 13px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; }
     .field { display: grid; grid-template-columns: 80px 1fr; align-items: center; margin: 3px 0; }
     .field input, .field select { width: 100%; }
     .group { margin: 8px 0 2px; color: var(--accent); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
@@ -144,7 +144,7 @@
     </div>
   </main>
   <aside id="settings" hidden>
-    <h2>Statistics</h2>
+    <h2 id="statsHeading">Statistics</h2>
     <dl id="stats"></dl>
     <div id="controls"></div>
   </aside>

@@ -83,7 +83,7 @@ function driftHome(d, floor) {
  * @param {Dancer} a @param {Dancer} b @param {Params} p
  */
 export function pairSpace(a, b, p) {
-  if (a.conga !== null && a.conga === b.conga && (a.ahead === b || a.behind === b)) return p.personalSpaceConga;
+  if (a.conga !== null && a.conga === b.conga && (a.ahead === b || a.behind === b || a.chaseTarget === b || b.chaseTarget === a)) return p.personalSpaceConga;
   if (a.approach && (a.approach.after === b || a.approach.before === b)) return p.personalSpaceConga;
   if (b.approach && (b.approach.after === a || b.approach.before === a)) return p.personalSpaceConga;
   // A merging leader has to get right up behind the target line's tail.
@@ -445,10 +445,13 @@ const trailPt = { x: 0, y: 0 };
  */
 export function followerSteering(d, floor) {
   const p = floor.params;
-  const a = /** @type {Dancer} */ (d.ahead);
+  const a = /** @type {Dancer} */ (d.chaseTarget);
   const c = /** @type {import('./conga.js').Conga} */ (d.conga);
   const f = d.force;
   const gap = d.congaGap(p);
+  // A ring's head holds the tail, who is at the far end of the trail: no trail
+  // pull for them (chase only), or they'd be pulled back round the ring.
+  const ringHead = !d.ahead;
 
   let blocked = false;
   for (const o of floor.obstacles) {
@@ -468,7 +471,7 @@ export function followerSteering(d, floor) {
   // Direction the chase spring pulls along (unit vector away from where it pulls to).
   let ux = dist > 1e-9 ? dx / dist : 0;
   let uy = dist > 1e-9 ? dy / dist : 0;
-  if (blocked) {
+  if (blocked && !ringHead) {
     const tx = d.pos.x - trailPt.x;
     const ty = d.pos.y - trailPt.y;
     const tl = Math.hypot(tx, ty);
@@ -492,9 +495,22 @@ export function followerSteering(d, floor) {
   f.x += -cl * along * ux - cs * (rvx - along * ux);
   f.y += -cl * along * uy - cs * (rvy - along * uy);
 
-  const w = blocked ? p.trailPullBlocked : p.trailPullWeight;
+  const w = ringHead ? 0 : blocked ? p.trailPullBlocked : p.trailPullWeight;
   f.x += w * k * (trailPt.x - d.pos.x);
   f.y += w * k * (trailPt.y - d.pos.y);
+
+  if (c.ring) {
+    // Rings: ease toward a circle of the line's own size round its centre, so
+    // it circulates instead of spiralling in on itself.
+    const rx = d.pos.x - c.ringCentre.x;
+    const ry = d.pos.y - c.ringCentre.y;
+    const rl = Math.hypot(rx, ry);
+    if (rl > 1e-6) {
+      const push = p.ringShapeStiffness * (c.ringRadius - rl);
+      f.x += (push * rx) / rl;
+      f.y += (push * ry) / rl;
+    }
+  }
 
   separate(d, floor, f, congaWeight(floor));
   walls(d, floor, f);

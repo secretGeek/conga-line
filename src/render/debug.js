@@ -19,11 +19,12 @@ export const DEBUG_OPTIONS = /** @type {const} */ ([
   ['jams', 'jam links'],
   ['tails', 'tail patience bars'],
   ['merges', 'merge targets'],
+  ['lineCount', 'line count'],
 ]);
 
 /** @returns {Record<string, boolean>} */
 export function defaultDebugFlags() {
-  return Object.fromEntries(DEBUG_OPTIONS.map(([k]) => [k, false])); // all off by default; toggle from the Debug panel
+  return Object.fromEntries(DEBUG_OPTIONS.map(([k]) => [k, k === 'lineCount'])); // only line count on by default
 }
 
 /**
@@ -206,5 +207,27 @@ export function drawDebug(ctx, floor, flags, ppm) {
       ctx.fillStyle = `hsla(${c.hue}, 90%, 75%, 1)`;
       ctx.fillText('merging', a.x, a.y - p.dancerRadius * p.leaderScale - 2 * px);
     }
+  }
+
+  // Line count: how many people are in each line, centred on its leader
+  // (a would-be leader on their own shows 1).
+  if (flags.lineCount) {
+    const size = 14 * px;
+    ctx.font = `bold ${size}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3 * px;
+    ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    ctx.fillStyle = '#fff';
+    for (const c of floor.congas) {
+      const L = c.leader;
+      if (!L) continue;
+      const label = String(c.length);
+      ctx.strokeText(label, L.pos.x, L.pos.y);
+      ctx.fillText(label, L.pos.x, L.pos.y);
+    }
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
   }
 }

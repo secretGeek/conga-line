@@ -89,6 +89,8 @@ export class Floor {
       merges: 0,
       mergeAttempts: 0,
       mergeGiveUps: 0,
+      selfMerges: 0,
+      ringsOpened: 0,
     };
     /** Diagnostics about the last step only. */
     this.stepStats = { tablePushes: 0 };
@@ -283,7 +285,8 @@ export class Floor {
    */
   syncTail(c) {
     if (!c.tail) return;
-    if (c.status === 'forming') {
+    if (c.status === 'forming' || c.ring) {
+      // Nobody is the tail of a forming line or a ring: no tail fatigue.
       c.tail.tailTime = 0;
       c.tail.tailPatienceLimit = Infinity;
       c.knownTail = c.tail;

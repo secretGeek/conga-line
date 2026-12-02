@@ -165,8 +165,9 @@ export class Renderer {
     const p = floor.params;
     const ppm = this.view.pixelsPerMetre;
     for (const c of floor.congas) {
-      for (let d = c.leader?.behind; d; d = d.behind) {
-        const a = d.ahead;
+      // In a ring, the head (c.leader) also holds the tail: draw that link too.
+      for (let d = c.ring ? c.leader : c.leader?.behind; d; d = d.behind) {
+        const a = /** @type {any} */ (d.chaseTarget);
         const gap = Math.hypot(d.pos.x - a.pos.x, d.pos.y - a.pos.y);
         let colour = `hsla(${c.hue}, 60%, 70%, 0.55)`;
         let width = 2;

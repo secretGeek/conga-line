@@ -50,6 +50,16 @@ export class Conga {
     /** ids of lines currently in sight (so the merge decision is made once per sighting) */
     this.sighted = new Set();
     this.dissolving = false;
+    /**
+     * Closed ring (self-merge): the leader has hold of their own tail. The list
+     * stays leader → tail internally; the leader becomes the ring's "head", who
+     * chases the tail like any follower and keeps laying the trail. Nobody is
+     * leader or tail in a ring (isLeader/isTail are false).
+     */
+    this.ring = false;
+    /** Ring centre and target radius, refreshed each step before forces. */
+    this.ringCentre = { x: 0, y: 0 };
+    this.ringRadius = 0;
     /** The dancer the Floor last set up as tail (to detect tail changes). @type {Dancer | null} */
     this.knownTail = null;
     /** Leader steering state: current travel heading and the wander heading it drifts toward. */

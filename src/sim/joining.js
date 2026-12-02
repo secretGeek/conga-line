@@ -120,7 +120,8 @@ export function findSlot(d, line, floor) {
       ? { after: line.leader, before: null }
       : null;
   }
-  if (d.joinPlan === 'waitForTail') {
+  // A ring has no tail: tail-waiters watch for a gap instead.
+  if (d.joinPlan === 'waitForTail' && !line.ring) {
     const t = line.tail;
     if (Math.hypot(t.pos.x - d.pos.x, t.pos.y - d.pos.y) <= p.tailJoinReach && behindTail(d, t, line)) return { after: t, before: null };
     return null;
@@ -130,7 +131,7 @@ export function findSlot(d, line, floor) {
   let bestCost = Infinity;
   for (const g of line.gaps()) {
     const isGap = g.gap >= p.gapJoinThreshold;
-    if (d.joinPlan === 'waitForGap' && !isGap) continue;
+    if (d.joinPlan !== 'breakIn' && !isGap) continue;
     const mx = (g.ahead.pos.x + g.behind.pos.x) / 2;
     const my = (g.ahead.pos.y + g.behind.pos.y) / 2;
     const dist = Math.hypot(mx - d.pos.x, my - d.pos.y);
@@ -156,7 +157,7 @@ export function findSlot(d, line, floor) {
  */
 function slotStillValid(d, slot, line, p) {
   if (slot.after.conga !== line) return false;
-  if (slot.before === null) return slot.after === line.tail;
+  if (slot.before === null) return slot.after === line.tail && (!line.ring || d.joinPlan === 'breakIn');
   if (slot.after.behind !== slot.before) return false;
   if (d.joinPlan === 'waitForGap') {
     // The gap closed before we got there (once nearly in, commit).
@@ -195,7 +196,7 @@ export function updateJoinPlans(floor, dt) {
 
     if (d.approach && !slotStillValid(d, d.approach, line, p)) {
       // Retarget a tail join to the new tail; otherwise go back to waiting.
-      d.approach = d.approach.before === null && d.joinPlan === 'waitForTail' && line.tail ? { after: line.tail, before: null } : null;
+      d.approach = d.approach.before === null && d.joinPlan === 'waitForTail' && line.tail && !line.ring ? { after: line.tail, before: null } : null;
       if (!d.approach) settle(d);
     }
     if (d.approach) {

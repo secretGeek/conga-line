@@ -28,6 +28,7 @@ export const SLIDERS = [
   { group: 'Following', key: 'maxForce', label: 'max force (m/s²)', min: 0.5, max: 8, step: 0.1 },
   { group: 'Following', key: 'leaderSpeed', label: 'leader speed (m/s)', min: 0.1, max: 1.5, step: 0.05 },
   { group: 'Leaving', key: 'fatigueRate', label: 'fatigue rate (/s)', min: 0, max: 0.05, step: 0.001 },
+  { group: 'Merging', key: 'selfMergeMinLength', label: 'self-merge min length', min: 5, max: 60, step: 1 },
   { group: 'Dancers', key: 'armLengthMean', label: 'arm length mean (m)', min: 0.15, max: 0.4, step: 0.005, note: 'affects new dancers' },
   { group: 'Dancers', key: 'armLengthSd', label: 'arm length sd (m)', min: 0, max: 0.08, step: 0.005, note: 'affects new dancers' },
   { group: 'Dancers', key: 'intoxicationMean', label: 'intoxication mean', min: 0, max: 1, step: 0.01, note: 'affects new dancers' },
@@ -40,6 +41,7 @@ export const TOGGLES = [
   ['leavingEnabled', 'leaving & drop-outs'],
   ['splitsEnabled', 'splits'],
   ['mergesEnabled', 'merges'],
+  ['selfMergeEnabled', 'self-merge (rings)'],
   ['serpentineEnabled', 'serpentine packing'],
 ];
 
@@ -102,9 +104,14 @@ export class Controls {
     root.append(el('div', { class: 'row' }, [this.playBtn, this.stepBtn, resetBtn, el('label', { class: 'speed' }, ['speed ', this.speedSel])]));
     this.statusLine = el('div', { class: 'status' });
     root.append(this.statusLine);
+    /** Where main.js puts the statistics (straight after the buttons). */
+    this.statsSlot = el('div');
+    root.append(this.statsSlot);
+    /** Sections in build order; appended at the end in display order. @type {Record<string, HTMLElement>} */
+    const sections = {};
 
     // ── Reset options ──
-    const resetBox = el('fieldset', {}, [el('legend', {}, ['Run ', el('span', { class: 'note' }, ['applies on reset'])])]);
+    const resetBox = el('fieldset', {}, [el('legend', {}, ['Room ', el('span', { class: 'note' }, ['applies on reset'])])]);
     this.scenarioSel = el('select', { onchange: () => app.setResetOption({ scenario: this.scenarioSel.value }) });
     for (const name of Object.keys(app.scenarios)) {
       this.scenarioSel.append(el('option', { value: name, title: app.scenarios[name].description }, [name]));
@@ -131,7 +138,7 @@ export class Controls {
       this.locked.push(presetSel);
     }
     this.locked.push(this.scenarioSel, this.seedInput, this.countInput);
-    root.append(resetBox);
+    sections.room = resetBox;
 
     // ── Params ──
     const paramBox = el('fieldset', {}, [el('legend', {}, ['Parameters ', el('span', { class: 'note' }, ['edit while paused'])])]);
@@ -181,7 +188,7 @@ export class Controls {
     if (toggles.childElementCount) {
       paramBox.append(el('div', { class: 'group' }, ['Behaviours']), toggles);
     }
-    root.append(paramBox);
+    sections.params = paramBox;
 
     // ── Extra actions (save/load etc.) ──
     if (app.actions && Object.keys(app.actions).length) {
@@ -189,7 +196,7 @@ export class Controls {
       const row = el('div', { class: 'row wrap' });
       for (const [label, fn] of Object.entries(app.actions)) row.append(el('button', { onclick: fn }, [label]));
       box.append(row);
-      root.append(box);
+      sections.files = box;
     }
 
     // ── Table editor (paused only; edits are logged) ──
@@ -210,7 +217,7 @@ export class Controls {
       this.locked.push(toggle, .../** @type {HTMLButtonElement[]} */ (buttons));
       this.editorButtons = buttons;
       this.editorToggle = toggle;
-      root.append(box);
+      sections.tables = box;
     }
 
     // ── Visualizers (always live) ──
@@ -232,7 +239,10 @@ export class Controls {
       }
       dbg.append(row);
     }
-    root.append(dbg);
+    sections.visualizers = dbg;
+
+    // Display order: buttons, statistics, visualizers, parameters, room, tables, files.
+    for (const k of ['visualizers', 'params', 'room', 'tables', 'files']) if (sections[k]) root.append(sections[k]);
 
     this.refresh();
   }

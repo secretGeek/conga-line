@@ -233,6 +233,11 @@ new LeaderPicker(canvas, app, {
   },
 });
 const controls = new Controls(/** @type {HTMLElement} */ (document.getElementById('controls')), app);
+// Statistics sit straight after the buttons, inside the controls.
+{
+  const heading = document.getElementById('statsHeading');
+  controls.statsSlot.append(...(heading ? [heading] : []), document.getElementById('stats'));
+}
 bindKeys(app);
 
 // Resize the backing store whenever the canvas's box changes (window resize, panel changes).

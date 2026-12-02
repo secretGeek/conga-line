@@ -135,7 +135,7 @@ export function drawDancer(ctx, d, floor) {
       ax = sx * side * Math.cos(ang) + hx * Math.sin(ang);
       ay = sy * side * Math.cos(ang) + hy * Math.sin(ang);
       reach *= 1.1;
-    } else if (d.state === 'conga' && d.ahead) {
+    } else if (d.state === 'conga' && d.chaseTarget) {
       // Hands on the hips ahead: forward, angled slightly inward.
       ax = hx - sx * side * 0.12;
       ay = hy - sy * side * 0.12;

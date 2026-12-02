@@ -51,6 +51,22 @@ export function roleOf(d) {
 
 /** Phase 1: compute every dancer's force from the same snapshot. @param {Floor} floor */
 export function computeForces(floor) {
+  // Ring geometry from the same snapshot as everything else: centroid, and the
+  // radius of a circle whose circumference is the members' rest gaps.
+  for (const c of floor.congas) {
+    if (!c.ring) continue;
+    let x = 0;
+    let y = 0;
+    let circ = 0;
+    for (const m of c.members()) {
+      x += m.pos.x;
+      y += m.pos.y;
+      circ += m.congaGap(floor.params);
+    }
+    c.ringCentre.x = x / c.length;
+    c.ringCentre.y = y / c.length;
+    c.ringRadius = circ / (2 * Math.PI);
+  }
   for (const d of floor.dancers) {
     d.force.x = 0;
     d.force.y = 0;
@@ -103,7 +119,8 @@ export function integrate(floor, dt) {
     if (role === 'leader' || role === 'follower') {
       // Face the person ahead (followers) or the direction of travel (leader), turning smoothly.
       let want = d.heading;
-      if (d.ahead) want = Math.atan2(d.ahead.pos.y - d.pos.y, d.ahead.pos.x - d.pos.x);
+      const a = d.chaseTarget;
+      if (a) want = Math.atan2(a.pos.y - d.pos.y, a.pos.x - d.pos.x);
       else if (sp > 0.05) want = Math.atan2(d.vel.y, d.vel.x);
       d.heading += steer.angleDiff(want, d.heading) * Math.min(1, 8 * dt);
     } else if (role === 'idle') {
