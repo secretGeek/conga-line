@@ -1,3 +1,8 @@
+Every single prompt should be appended verbatim to the file `prompts.md`, numbered sequentially, immediately and with no exceptions, regardless of whether any code change is needed. After appending, you MUST read back the end of `prompts.md` to verify the new prompt truly appears at the end of the file in the correct position. Never insert a prompt earlier in the file.
+
+Every prompt goes to prompts.md 
+
+
 # Conga Line Simulator
 
 A browser-based simulation of a dance floor where conga lines form, grow, jam, kink and dissolve. Inspired by [Conga Line Mathematics](https://wiki.secretgeek.net/conga-line-mathematics).

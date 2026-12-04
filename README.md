@@ -121,9 +121,12 @@ Two distances are derived per dancer, so they aren't parameters:
 | `mergeChance` | 0.85 | Chance, once per sighting, that a shorter line's leader goes for a longer line's tail. |
 | `mergeSpeedBoost` | 1.3 | A merging leader moves at `leaderSpeed ×` this, capped at `maxSpeedConga`. |
 | `mergeArriveDistance` | 0.25 m | The lines join when the merging leader is this close to the slot behind the target tail. |
-| `selfMergeEnabled` | false | Lets a long line's leader grab their own tail, closing the line into a ring. A ring has no leader or tail, so no tail fatigue or drop-outs. Recruits can break in or use gaps, and those waiting for the tail watch for a gap instead. Rings don't split or merge. A ring lasts until it dissolves, or opens back into a line if it shrinks below 4 people. |
+| `selfMergeEnabled` | false | Lets a long line's leader grab their own tail, closing the line into a ring. A ring (a "death-mill") has no leader or tail, is drawn in red, and nobody in it can leave: no drop-outs, fatigue, song-change departures or dissolving. A big banner announces each one. Recruits can break in or use gaps, and those waiting for the tail watch for a gap instead. Rings don't split or go looking for merges, but any line, whatever its length, can merge onto a ring's tail; the ring's head then takes hold of the newcomers' tail, so the ring grows. |
 | `selfMergeMinLength` | 20 | A line needs at least this many people before its leader will go for their own tail. |
 | `selfMergeChance` | 0.3 | Chance per sighting of their own tail that the leader goes for it. |
+| `ringMakeRoomDistance` | 2 m | When a line merging into a ring gets this close to the slot behind the ring's tail, the ring's head drops back to make room. |
+| `ringMakeRoomGap` | 1 m | How much further back the ring's head drops while making room. |
+| `ringArriveDistance` | 0.6 m | How close a merging leader must get to the slot behind a ring's tail to latch on. Looser than `mergeArriveDistance`, because a ring's tail keeps circling. |
 | `ringShapeStiffness` | 1.5 /s² | Pull on each ring member toward a circle sized to the line. Without it, a ring folds in on itself. |
 | `mergeSightAngle` | 1.75 rad (about 100°) | A leader only spots tails within this angle either side of the way they are facing, not behind their back. |
 | `mergeLostSightTime` | 2 s | Once a leader has decided to merge, the target tail can be out of sight this long (behind a table, or briefly out of range) before they give up. |

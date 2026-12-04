@@ -263,6 +263,7 @@ function frame(now) {
     }
   }
 
+  checkDeathMill(app.floor);
   renderer.draw(app.floor);
   stats.render(app.floor);
   requestAnimationFrame(frame);
@@ -318,4 +319,36 @@ function hideWelcome() {
 /** Narrow screens size the floor's box to the floor's shape (CSS reads this), so it fills the full width. */
 function setFloorAspect(floor) {
   document.body.style?.setProperty?.('--floor-aspect', `${floor.width} / ${floor.height}`);
+}
+
+// ── Death-mill banner: whenever a self-merge closes a line into a ring ──────
+const deathMill = document.getElementById('deathMill');
+let millFloor = null;
+let millsSeen = 0;
+let millTimer = 0;
+/** @param {any} floor */
+function checkDeathMill(floor) {
+  if (floor !== millFloor) {
+    // New floor (Reset or load): don't announce rings it already has.
+    millFloor = floor;
+    millsSeen = floor.counters.selfMerges;
+    return;
+  }
+  if (floor.counters.selfMerges <= millsSeen) return;
+  millsSeen = floor.counters.selfMerges;
+  if (!deathMill) return;
+  // Rebuild the heading so its animation restarts from the top every time.
+  deathMill.textContent = '';
+  const h = document.createElement('h2');
+  h.setAttribute('aria-label', 'Conga death-mill activated');
+  for (const [word, cls] of [['Conga', ''], ['Death-mill', 'mid'], ['Activated', '']]) {
+    const s = document.createElement('span');
+    s.textContent = word;
+    if (cls) s.className = cls;
+    h.append(s);
+  }
+  deathMill.append(h);
+  deathMill.hidden = false;
+  clearTimeout(millTimer);
+  millTimer = setTimeout(() => (deathMill.hidden = true), 3500);
 }

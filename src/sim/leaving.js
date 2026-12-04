@@ -72,14 +72,15 @@ export function updateLeaving(floor, dt) {
 
     // b) General fatigue (tails are excluded: their tiredness is tailTime).
     for (const d of floor.dancers) {
-      if (d.state !== 'conga' || !d.conga || d.conga.status !== 'active' || d.isTail) continue;
+      // Nobody leaves a death-mill (a ring): they keep going, tired or not.
+      if (d.state !== 'conga' || !d.conga || d.conga.status !== 'active' || d.isTail || d.conga.ring) continue;
       d.fatigue += p.fatigueRate * dt;
       if (d.fatigue > fatigueLimit(d, p)) leaveLine(floor, d);
     }
 
     // c) Song change: everyone in a line reconsiders.
     if (floor.music.justChanged && p.energyMode !== 'manual') {
-      const members = floor.dancers.filter((d) => d.state === 'conga' && d.conga?.status === 'active');
+      const members = floor.dancers.filter((d) => d.state === 'conga' && d.conga?.status === 'active' && !d.conga.ring);
       for (const d of members) {
         if (d.state === 'conga' && d.conga && rng.chance(p.songChangeLeaveChance)) {
           leaveLine(floor, d);
@@ -91,7 +92,7 @@ export function updateLeaving(floor, dt) {
     // d) A floor gone flat dissolves lines from the back.
     const flat = floor.energy < p.Tc - p.dissolveMargin;
     for (const c of [...floor.congas]) {
-      c.dissolving = flat && c.status === 'active';
+      c.dissolving = flat && c.status === 'active' && !c.ring; // a death-mill never dissolves
       if (c.dissolving && rng.chance(p.dissolveRate * dt)) leaveLine(floor, c.tail);
     }
   }

@@ -53,6 +53,9 @@ export const DEFAULT_PARAMS = Object.freeze({
   mergeLostSightTime: 2.0, // s the target's tail can be out of sight (behind a table, or briefly out of range) before the leader gives up
   selfMergeMinLength: 20, // a line needs at least this many people before its leader will go for their own tail
   ringShapeStiffness: 1.5, // 1/s². Pull on each ring member toward a circle sized to the line. Without it a ring folds in on itself (cyclic pursuit spirals inward)
+  ringMakeRoomDistance: 2.0, // m. When a line merging into a ring gets this close to the slot, the ring's head drops back...
+  ringArriveDistance: 0.6, // m. Latch distance for merging into a ring: its tail circles, so the slot is a moving target a leader can't pin down to mergeArriveDistance
+  ringMakeRoomGap: 1.0, // m ...this much further behind the tail, opening a space for the newcomers
   selfMergeChance: 0.3, // chance per sighting of their own tail that the leader goes for it (rings are a treat, not every long line's fate)
   mergeTurnSpeedMin: 0.3, // a merging leader facing away from the slot slows to this × merge speed while turning round, instead of striding away
 

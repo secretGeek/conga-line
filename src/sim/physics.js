@@ -63,9 +63,22 @@ export function computeForces(floor) {
       y += m.pos.y;
       circ += m.congaGap(floor.params);
     }
-    c.ringCentre.x = x / c.length;
-    c.ringCentre.y = y / c.length;
-    c.ringRadius = circ / (2 * Math.PI);
+    // The circle the ring is pulled toward must fit inside the room (clear of
+    // the walls by wallMargin). Its centre is the ring's own centroid, shifted
+    // in from the walls as needed, so a ring that drifted into a corner is
+    // drawn back out. A ring too big for any circle in the room gets the
+    // largest ellipse that fits instead, and folds to take up the rest.
+    const p = floor.params;
+    const R = circ / (2 * Math.PI);
+    const m = p.wallMargin;
+    c.ringRadius = R;
+    c.ringRx = Math.min(R, floor.width / 2 - m);
+    c.ringRy = Math.min(R, floor.height / 2 - m);
+    const clamp = (v, lo, hi) => (lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v)));
+    c.ringCentroid.x = x / c.length;
+    c.ringCentroid.y = y / c.length;
+    c.ringCentre.x = clamp(x / c.length, c.ringRx + m, floor.width - c.ringRx - m);
+    c.ringCentre.y = clamp(y / c.length, c.ringRy + m, floor.height - c.ringRy - m);
   }
   for (const d of floor.dancers) {
     d.force.x = 0;

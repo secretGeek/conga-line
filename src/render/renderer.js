@@ -169,7 +169,7 @@ export class Renderer {
       for (let d = c.ring ? c.leader : c.leader?.behind; d; d = d.behind) {
         const a = /** @type {any} */ (d.chaseTarget);
         const gap = Math.hypot(d.pos.x - a.pos.x, d.pos.y - a.pos.y);
-        let colour = `hsla(${c.hue}, 60%, 70%, 0.55)`;
+        let colour = c.ring ? 'rgba(220, 30, 30, 0.8)' : `hsla(${c.hue}, 60%, 70%, 0.55)`;
         let width = 2;
         if (this.debug.jams && isJammed(d, gap, p)) {
           colour = 'rgba(255,60,60,0.95)';

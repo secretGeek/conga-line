@@ -60,6 +60,13 @@ export class Conga {
     /** Ring centre and target radius, refreshed each step before forces. */
     this.ringCentre = { x: 0, y: 0 };
     this.ringRadius = 0;
+    /** Semi-axes of the shape the ring is pulled toward (a circle unless it's too big for the room). */
+    this.ringRx = 0;
+    /** Where the ring's members actually are on average (ringCentre is where they should be). */
+    this.ringCentroid = { x: 0, y: 0 };
+    this.ringRy = 0;
+    /** A line merging into this ring is close: the head drops back to make room. */
+    this.makingRoom = false;
     /** The dancer the Floor last set up as tail (to detect tail changes). @type {Dancer | null} */
     this.knownTail = null;
     /** Leader steering state: current travel heading and the wander heading it drifts toward. */

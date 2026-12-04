@@ -10,6 +10,7 @@ import { deriveSeed } from '../sim/rng.js';
 // Colour scheme: every dancer's body is their own muted colour (clothes, not
 // role), so the crowd reads as individuals. Role is shown only by the outline:
 // its colour, thickness and dash. Line identity also shows in the link colour.
+const DEATH_MILL_RED = 'hsl(0, 90%, 52%)';
 const TAIL_COLOUR = 'hsl(38, 95%, 60%)';
 const IDLE_OUTLINE = 'rgba(0, 0, 0, 0.55)';
 const DROPOUT_RGB = [110, 150, 210]; // tired blue...
@@ -59,6 +60,8 @@ export function roleStyle(d, floor) {
   switch (d.state) {
     case 'conga': {
       const hue = d.conga?.hue ?? 0;
+      // Death-mill (self-merged ring): everyone in it is outlined in red.
+      if (d.conga?.ring) return { ...base, outline: DEATH_MILL_RED, outlineWidth: 0.05 };
       // Leader: thickest, brightest ring in the line's colour (and drawn larger).
       if (d.isLeader) return { ...base, outline: congaColour(hue, 72, 95), outlineWidth: 0.065 };
       // Tail: thick amber ring, the same colour as their hip-wiggle mark.

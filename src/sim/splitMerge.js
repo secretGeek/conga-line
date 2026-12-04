@@ -84,7 +84,12 @@ function canSee(floor, from, to, range, fov = Math.PI) {
  * Self-merge (selfMergeEnabled): a leader of a line of at least
  * selfMergeMinLength who spots their own tail goes for it with
  * selfMergeChance, using the same pursuit; on arrival the line closes into a
- * ring (see closeRing). Rings neither merge nor get merged into.
+ * ring (see closeRing). Rings don't go looking for merges, but a ring's tail
+ * is still a target, for a line of any length (a ring is a party anyone can
+ * join). When the merging leader gets within ringMakeRoomDistance, the ring's
+ * head drops back to open a gap; on arrival the line is attached behind the
+ * ring's tail and the head takes hold of the newcomers' tail, so the ring
+ * grows by the whole line.
  * Long-range checks loop over the few lines directly, not the spatial hash.
  * @param {Floor} floor @param {number} dt
  */
@@ -94,6 +99,13 @@ export function updateMerges(floor, dt) {
   for (const c of [...floor.congas]) {
     if (!floor.congas.includes(c) || c.status !== 'active') continue;
     if (c.ring) {
+      // Make room when a merging leader is close to the slot behind our tail.
+      c.makingRoom = false;
+      for (const o of floor.congas) {
+        if (o === c || o.mergeTarget !== c) continue;
+        const s = mergeSlot(c, o.leader, p);
+        if (Math.hypot(s.x - o.leader.pos.x, s.y - o.leader.pos.y) < p.ringMakeRoomDistance) c.makingRoom = true;
+      }
       // People leave rings too (fatigue, song changes, dissolving). A ring this
       // small isn't a ring any more: it opens back into a line.
       if (c.length < RING_MIN_LENGTH) openRing(floor, c);
@@ -117,18 +129,19 @@ export function updateMerges(floor, dt) {
 
     if (c.mergeTarget) {
       const t = c.mergeTarget;
-      const alive = floor.congas.includes(t) && t.status === 'active' && !t.ring;
+      const alive = floor.congas.includes(t) && t.status === 'active';
       // Once committed, the leader can look round (no field of view), and a
       // tail lost behind a table for a moment is remembered for mergeLostSightTime.
       c.mergeLostFor = canSee(floor, L, t.tail.pos, p.mergeSightRange * 1.25) ? 0 : c.mergeLostFor + dt;
-      if (!alive || !p.mergesEnabled || t.length <= c.length || c.mergeLostFor > p.mergeLostSightTime) {
+      if (!alive || !p.mergesEnabled || (!t.ring && t.length <= c.length) || c.mergeLostFor > p.mergeLostSightTime) {
         c.mergeTarget = null;
         c.mergeLostFor = 0;
         floor.counters.mergeGiveUps++;
         continue;
       }
       const slot = mergeSlot(t, L, p);
-      if (Math.hypot(slot.x - L.pos.x, slot.y - L.pos.y) <= p.mergeArriveDistance) absorbInto(floor, t, c);
+      const arrive = t.ring ? p.ringArriveDistance : p.mergeArriveDistance;
+      if (Math.hypot(slot.x - L.pos.x, slot.y - L.pos.y) <= arrive) absorbInto(floor, t, c);
       continue;
     }
 
@@ -150,8 +163,8 @@ export function updateMerges(floor, dt) {
 
     // Sighting: each line in view is considered once, until it goes out of view again.
     for (const o of floor.congas) {
-      if (o === c || o.status !== 'active' || o.ring) continue;
-      const inSight = o.length > c.length && canSee(floor, L, o.tail.pos, p.mergeSightRange, p.mergeSightAngle);
+      if (o === c || o.status !== 'active') continue;
+      const inSight = (o.ring || o.length > c.length) && canSee(floor, L, o.tail.pos, p.mergeSightRange, p.mergeSightAngle);
       if (!inSight) {
         c.sighted.delete(o.id);
         continue;
@@ -183,6 +196,11 @@ export function absorbInto(floor, longer, shorter) {
   longer.dropoutStreak = 0;
   longer.knownTail = longer.tail;
   longer.tail.tailPatienceLimit = floor.tailPatienceFor(longer);
+  if (longer.ring) {
+    // The ring's head now holds the newcomers' tail; still nobody's tail.
+    longer.makingRoom = false;
+    floor.syncTail(longer);
+  }
   longer.reproject(p);
   const i = floor.congas.indexOf(shorter);
   if (i >= 0) floor.congas.splice(i, 1);

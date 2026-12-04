@@ -89,6 +89,9 @@ export function pairSpace(a, b, p) {
   // A merging leader has to get right up behind the target line's tail.
   if (a.isLeader && a.conga?.mergeTarget?.tail === b) return p.personalSpaceConga;
   if (b.isLeader && b.conga?.mergeTarget?.tail === a) return p.personalSpaceConga;
+  // Merging into a ring means stepping into the ring itself: conga spacing with all of it.
+  if (a.isLeader && a.conga?.mergeTarget?.ring && b.conga === a.conga.mergeTarget) return p.personalSpaceConga;
+  if (b.isLeader && b.conga?.mergeTarget?.ring && a.conga === b.conga.mergeTarget) return p.personalSpaceConga;
   return p.personalSpaceIdle;
 }
 
@@ -227,7 +230,7 @@ function headingCost(d, floor, theta) {
       let i = 0;
       for (let m = c.leader; m; m = m.behind, i++) {
         if (c === d.conga && i < 4) continue;
-        if (target && (m === target.tail || m === target.tail.ahead)) continue;
+        if (target && (m === target.tail || m === target.tail.ahead || (target.ring && m === target.leader))) continue;
         const dd = Math.hypot(m.pos.x - qx, m.pos.y - qy);
         if (dd < 0.7) cost += p.leaderBodyWeight * near * (1 - dd / 0.7);
       }
@@ -452,6 +455,8 @@ export function followerSteering(d, floor) {
   // A ring's head holds the tail, who is at the far end of the trail: no trail
   // pull for them (chase only), or they'd be pulled back round the ring.
   const ringHead = !d.ahead;
+  // ...and while a line merges in, the head drops back to make room for it.
+  const gapHere = ringHead && c.makingRoom ? gap + p.ringMakeRoomGap : gap;
 
   let blocked = false;
   for (const o of floor.obstacles) {
@@ -481,8 +486,8 @@ export function followerSteering(d, floor) {
     }
   }
   const k = p.chaseStiffness;
-  f.x += -k * (dist - gap) * ux;
-  f.y += -k * (dist - gap) * uy;
+  f.x += -k * (dist - gapHere) * ux;
+  f.y += -k * (dist - gapHere) * uy;
   // Damping on velocity relative to the person ahead, split into the part along
   // the line (closing/opening speed — this is what keeps spacing stable down a
   // long line) and the sideways part (damped less: copying the person ahead's
@@ -500,16 +505,23 @@ export function followerSteering(d, floor) {
   f.y += w * k * (trailPt.y - d.pos.y);
 
   if (c.ring) {
-    // Rings: ease toward a circle of the line's own size round its centre, so
-    // it circulates instead of spiralling in on itself.
+    // Rings: ease toward a circle of the line's own size (or the biggest
+    // ellipse that fits the room), placed inside the room. Keeps it circulating
+    // instead of spiralling in on itself, and off the walls and corners.
     const rx = d.pos.x - c.ringCentre.x;
     const ry = d.pos.y - c.ringCentre.y;
     const rl = Math.hypot(rx, ry);
     if (rl > 1e-6) {
-      const push = p.ringShapeStiffness * (c.ringRadius - rl);
-      f.x += (push * rx) / rl;
-      f.y += (push * ry) / rl;
+      const tx = c.ringCentre.x + (c.ringRx * rx) / rl;
+      const ty = c.ringCentre.y + (c.ringRy * ry) / rl;
+      f.x += p.ringShapeStiffness * (tx - d.pos.x);
+      f.y += p.ringShapeStiffness * (ty - d.pos.y);
     }
+    // Shift the whole ring toward where it fits. The pull above only moves
+    // each member to the nearest point of the circle, so a ring bunched up
+    // against a wall would otherwise just sit on that side of it.
+    f.x += p.ringShapeStiffness * (c.ringCentre.x - c.ringCentroid.x);
+    f.y += p.ringShapeStiffness * (c.ringCentre.y - c.ringCentroid.y);
   }
 
   separate(d, floor, f, congaWeight(floor));
